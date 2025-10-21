@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EEP • Visa Time & Fee Calculator</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --eep-bg:#0b2a6f; --eep-accent:#3b82f6; --eep-soft:#eaf2ff; --eep-text:#0f172a; --muted:#64748b;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:linear-gradient(120deg,var(--eep-bg),#0f4bb6)}
+  .wrap{max-width:920px;margin:0 auto;padding:32px}
+  .hero{color:#fff;padding:22px 20px 8px}
+  .brand{display:flex;gap:10px;align-items:center}
+  .bot{width:36px;height:36px;border-radius:10px;background:linear-gradient(160deg,#97c7ff,#eaf2ff);display:grid;place-items:center;color:#0b2a6f;font-weight:700}
+  h1{margin:6px 0 8px;font-size:28px}
+  p.sub{margin:0 0 16px;color:#dbeafe}
+  .card{background:var(--card);border-radius:18px;padding:20px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  select,input{width:100%;padding:12px 12px;border:1px solid #e2e8f0;border-radius:12px;font-size:14px}
+  .btn{appearance:none;background:linear-gradient(90deg,var(--eep-bg),var(--eep-accent));border:none;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;cursor:pointer}
+  .btn.secondary{background:#eef2ff;color:#0b2a6f}
+  .result{display:flex;gap:14px;align-items:center;background:var(--eep-soft);border:1px dashed #bcd2ff;padding:14px;border-radius:12px}
+  .num{font-size:28px;font-weight:700;color:var(--eep-bg)}
+  .muted{color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .footer{color:#c7d2fe;text-align:center;margin-top:18px;font-size:12px}
+  @media (max-width:780px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="brand">
+        <div class="bot">🤖</div>
+        <strong>EEP Visa Helper</strong>
+      </div>
+      <h1>Visa Time & Fee Calculator</h1>
+      <p class="sub">Szybko oszacuj opłatę i orientacyjny czas decyzji. Odcienie niebieskiego ✓, motyw „robot” ✓</p>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div>
+          <label>Application type</label>
+          <select id="type">
+            <option value="VISA">Visa (national)</option>
+            <option value="RESIDENCY">Temporary residency</option>
+            <option value="WORK_PERMIT">Work permit</option>
+          </select>
+        </div>
+
+        <div>
+          <label>City / region</label>
+          <select id="city">
+            <option value="warsaw">Warsaw</option>
+            <option value="krakow">Kraków</option>
+            <option value="wroclaw">Wrocław</option>
+            <option value="gdansk">Gdańsk</option>
+            <option value="poznan">Poznań</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Fast-track service</label>
+          <select id="fast">
+            <option value="no">No</option>
+            <option value="yes">Yes (+ concierge)</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Extra family members</label>
+          <input id="members" type="number" min="0" value="0" />
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+      <div class="row">
+        <button class="btn" id="calc">Calculate</button>
+        <button class="btn secondary" id="reset">Reset</button>
+      </div>
+
+      <div style="height:14px"></div>
+      <div class="result" id="out" hidden>
+        <div class="num" id="price">—</div>
+        <div>
+          <div><strong id="label">Estimated fee</strong></div>
+          <div class="muted" id="eta">ETA: — weeks</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">© EEP — Expat Essentials Poland</div>
+  </div>
+
+<script>
+  const priceEl = document.getElementById('price');
+  const etaEl   = document.getElementById('eta');
+  const out     = document.getElementById('out');
+
+  function calc(){
+    const type = document.getElementById('type').value;
+    const city = document.getElementById('city').value;
+    const fast = document.getElementById('fast').value === 'yes';
+    const members = Math.max(0, parseInt(document.getElementById('members').value || '0', 10));
+
+    // Prosta logika (możesz zmienić stawki):
+    const base = { VISA: 80, RESIDENCY: 340, WORK_PERMIT: 100 }[type] || 120;
+    const cityFactor = { warsaw: 1, krakow: 0.95, wroclaw: 0.98, gdansk: 0.9, poznan: 0.92 }[city] || 1;
+    const fastFee = fast ? 199 : 0;
+
+    const familyFee = members * (type === 'RESIDENCY' ? 200 : 50);
+    const total = Math.round((base * cityFactor) + fastFee + familyFee);
+
+    let weeks = 8;
+    if(type === 'RESIDENCY') weeks = 12;
+    if(type === 'WORK_PERMIT') weeks = 10;
+    if(city === 'warsaw') weeks += 2;
+    if(fast) weeks = Math.max(4, Math.round(weeks * 0.7));
+
+    priceEl.textContent = total + ' PLN';
+    etaEl.textContent = 'ETA: ' + weeks + ' weeks';
+    out.hidden = false;
+
+    // (opcjonalnie) prosty event do GA4:
+    if(window.gtag){
+      gtag('event', 'calculator_result', {
+        calc_type: type, city, fast, members, price_pln: total, eta_weeks: weeks
+      });
+    }
+  }
+
+  document.getElementById('calc').addEventListener('click', calc);
+  document.getElementById('reset').addEventListener('click', () => {
+    document.getElementById('members').value = 0;
+    document.getElementById('fast').value = 'no';
+    out.hidden = true;
+  });
+</script>
+</body>
+</html>
